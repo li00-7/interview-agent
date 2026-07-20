@@ -1,44 +1,74 @@
-import { useState } from "react";
+import { Card, Collapse, Tag, Typography } from "@douyinfe/semi-ui";
 import type { MatchQuestion } from "../types";
-function Card({ q }: { q: MatchQuestion }) {
-  const [open, setOpen] = useState(false);
+
+const { Title, Text } = Typography;
+
+function QuestionCard({ q }: { q: MatchQuestion }) {
   return (
-    <div style={{ border: "1px solid #eee", padding: 12, borderRadius: 8, marginBottom: 12 }}>
-      <div style={{ fontWeight: 600 }}>
-        #{q.id} [{q.category}] {q.title}
-        <span style={{ marginLeft: 8 }}>{"🌟".repeat(q.difficulty)}</span>
+    <Card
+      bordered
+      style={{ marginBottom: 16, borderRadius: 18, boxShadow: "none" }}
+      bodyStyle={{ padding: 24 }}
+    >
+      <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+        <Text strong style={{ fontSize: 15, color: "#7a7a7a" }}>
+          #{q.id}
+        </Text>
+        <Tag
+          size="small"
+          color="white"
+          style={{ borderRadius: 9999, border: "1px solid #e0e0e0", color: "#333" }}
+        >
+          {q.category}
+        </Tag>
+        <span style={{ color: "#0066cc" }}>{"★".repeat(q.difficulty)}</span>
+        <span style={{ color: "rgba(0,0,0,0.15)" }}>{"★".repeat(5 - q.difficulty)}</span>
       </div>
-      <div style={{ margin: "6px 0" }}>
+
+      <Title heading={5} style={{ marginTop: 10, marginBottom: 10, fontWeight: 600, letterSpacing: "-0.2px" }}>
+        {q.title}
+      </Title>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
         {q.keywords.map((k) => (
-          <span key={k} style={tagStyle}>{k}</span>
+          <Tag
+            key={k}
+            size="small"
+            color="light-blue"
+            type="ghost"
+            style={{ borderRadius: 9999 }}
+          >
+            {k}
+          </Tag>
         ))}
       </div>
-      <div style={{ color: "#066" }}>选题理由：{q.reason}</div>
-      <button onClick={() => setOpen((v) => !v)} style={{ marginTop: 8 }}>
-        {open ? "收起解答" : "展开解答"}
-      </button>
-      {open && (
-        <pre style={{ whiteSpace: "pre-wrap", background: "#f6f6f6", padding: 8, borderRadius: 4 }}>
-          {q.answer}
-        </pre>
-      )}
-    </div>
+
+      <Text className="caption" style={{ display: "block", color: "#0066cc", marginBottom: 8 }}>
+        选题理由：{q.reason}
+      </Text>
+
+      <Collapse keepDOM={false}>
+        <Collapse.Panel header="查看标准解答" itemKey="answer">
+          <div style={{ whiteSpace: "pre-wrap", fontSize: 15, lineHeight: 1.6, color: "#333" }}>
+            {q.answer}
+          </div>
+        </Collapse.Panel>
+      </Collapse>
+    </Card>
   );
 }
-const tagStyle: React.CSSProperties = {
-  display: "inline-block",
-  background: "#eef",
-  borderRadius: 4,
-  padding: "2px 6px",
-  margin: "0 4px 4px 0",
-  fontSize: 12,
-};
+
 export function QuestionList({ questions }: { questions: MatchQuestion[] }) {
   return (
     <div>
-      <h3>精选题目（{questions.length}）</h3>
+      <Title heading={2} className="display-md" style={{ marginBottom: 24 }}>
+        精选题目
+        <Text className="caption" style={{ marginLeft: 12 }}>
+          {questions.length} 题
+        </Text>
+      </Title>
       {questions.map((q) => (
-        <Card key={q.id} q={q} />
+        <QuestionCard key={q.id} q={q} />
       ))}
     </div>
   );

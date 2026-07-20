@@ -1,3 +1,7 @@
+import { TextArea, Slider, Button, Typography } from "@douyinfe/semi-ui";
+
+const { Title, Text } = Typography;
+
 interface Props {
   resume: string;
   setResume: (v: string) => void;
@@ -8,49 +12,94 @@ interface Props {
   onSubmit: () => void;
   loading: boolean;
 }
+
 export function ResumeInput(props: Props) {
-  const { resume, setResume, count, setCount, deepDiveCount, setDeepDiveCount, onSubmit, loading } = props;
-  const tooShort = resume.trim().length > 0 && resume.trim().length < 50;
+  const {
+    resume,
+    setResume,
+    count,
+    setCount,
+    deepDiveCount,
+    setDeepDiveCount,
+    onSubmit,
+    loading,
+  } = props;
+  const len = resume.trim().length;
+  const tooShort = len > 0 && len < 50;
+  const disabled = loading || len < 50;
+
   return (
-    <div style={{ marginBottom: 24 }}>
-      <h2>候选人简历</h2>
-      <textarea
-        rows={10}
-        style={{ width: "100%", boxSizing: "border-box" }}
-        placeholder="粘贴简历纯文本（至少 50 字）…"
+    <div>
+      <Title heading={2} className="display-md" style={{ marginBottom: 8 }}>
+        候选人简历
+      </Title>
+      <Text type="tertiary" className="caption" style={{ display: "block", marginBottom: 20 }}>
+        粘贴纯文本简历，至少 50 字。AI 将抽取年限、领域、技能与项目经验。
+      </Text>
+
+      <TextArea
         value={resume}
-        onChange={(e) => setResume(e.target.value)}
+        onChange={(v) => setResume(v)}
+        rows={10}
+        placeholder="例如：张三，5 年 AI 全栈经验，熟练 Python/TypeScript，主导过基于 LangChain 的智能客服系统…"
+        maxLength={5000}
+        showCounter
+        style={{ borderRadius: 18, fontSize: 17 }}
       />
-      {tooShort && <div style={{ color: "#c00" }}>简历过短，至少 50 字</div>}
-      <div style={{ marginTop: 12 }}>
-        题目数量：{count}
-        <input
-          type="range"
-          min={10}
-          max={20}
-          value={count}
-          onChange={(e) => setCount(Number(e.target.value))}
-          style={{ marginLeft: 8, width: 200 }}
-        />
+      {tooShort && (
+        <Text type="danger" className="caption" style={{ display: "block", marginTop: 8 }}>
+          简历过短，至少 50 字。
+        </Text>
+      )}
+
+      <div style={{ display: "flex", gap: 48, marginTop: 28, flexWrap: "wrap" }}>
+        <div style={{ minWidth: 240, flex: 1 }}>
+          <Text className="tagline" style={{ display: "block", marginBottom: 4 }}>
+            题目数量
+          </Text>
+          <Text className="focus-blue" strong style={{ fontSize: 17 }}>
+            {count}
+          </Text>
+          <Slider
+            min={10}
+            max={20}
+            step={1}
+            value={count}
+            onChange={(v) => setCount(v as number)}
+            style={{ marginTop: 8, maxWidth: 320 }}
+          />
+        </div>
+
+        <div style={{ minWidth: 240, flex: 1 }}>
+          <Text className="tagline" style={{ display: "block", marginBottom: 4 }}>
+            深挖问题数量
+          </Text>
+          <Text className="focus-blue" strong style={{ fontSize: 17 }}>
+            {deepDiveCount}
+          </Text>
+          <Slider
+            min={0}
+            max={10}
+            step={1}
+            value={deepDiveCount}
+            onChange={(v) => setDeepDiveCount(v as number)}
+            style={{ marginTop: 8, maxWidth: 320 }}
+          />
+        </div>
       </div>
-      <div style={{ marginTop: 12 }}>
-        深挖问题数量：{deepDiveCount}
-        <input
-          type="range"
-          min={0}
-          max={10}
-          value={deepDiveCount}
-          onChange={(e) => setDeepDiveCount(Number(e.target.value))}
-          style={{ marginLeft: 8, width: 200 }}
-        />
+
+      <div style={{ marginTop: 28 }}>
+        <Button
+          theme="solid"
+          size="large"
+          loading={loading}
+          disabled={disabled}
+          onClick={onSubmit}
+          style={{ borderRadius: 9999, padding: "11px 28px", fontSize: 17 }}
+        >
+          {loading ? "生成中…" : "生成面试题"}
+        </Button>
       </div>
-      <button
-        onClick={onSubmit}
-        disabled={loading || resume.trim().length < 50}
-        style={{ marginTop: 12 }}
-      >
-        {loading ? "生成中…" : "生成面试题"}
-      </button>
     </div>
   );
 }

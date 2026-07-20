@@ -12,10 +12,10 @@ pnpm install
 cp server/.env.example server/.env
 # 编辑 server/.env 填入 ANTHROPIC_BASE_URL / ANTHROPIC_API_KEY / ANTHROPIC_MODEL
 
-# 3. 启动后端（:3000）
+# 3. 启动后端（:3310）
 pnpm dev:server
 
-# 4. 启动前端（:5173，另开终端）
+# 4. 启动前端（:5310，另开终端）
 pnpm dev:web
 ```
 
