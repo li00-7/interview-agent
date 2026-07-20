@@ -140,7 +140,7 @@ export async function runMatch(
     return (selection as { questions: MatchOutput["questions"] }).questions;
   })();
 
-  // 深挖题（与选题并行，针对 JD ∩ 简历交叉点）；count=0 时跳过 LLM 调用
+  // 深挖题（与选题并行，针对人才画像 ∩ 简历交叉点）；count=0 时跳过 LLM 调用
   const deepDiveTask =
     deepDiveCount > 0
       ? generateDeepDiveQuestions(
@@ -148,8 +148,8 @@ export async function runMatch(
           profile,
           resume,
           deepDiveCount,
-          cfg.jobJd,
-          cfg.jobKeywords,
+          cfg.talentProfile,
+          cfg.talentKeywords,
         )
       : Promise.resolve(undefined);
 
