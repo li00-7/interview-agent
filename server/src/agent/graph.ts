@@ -1,4 +1,4 @@
-import { ChatOpenAI } from "@langchain/openai";
+import { ChatAnthropic } from "@langchain/anthropic";
 import { createReactAgent } from "@langchain/langgraph/prebuilt";
 import type { MessageContentComplex } from "@langchain/core/messages";
 import { getConfig } from "../config.js";
@@ -29,11 +29,36 @@ function messageContentToText(content: unknown): string {
 
 function buildAgent() {
   const cfg = getConfig();
-  const model = new ChatOpenAI({
-    configuration: { baseURL: cfg.openaiBaseUrl },
-    apiKey: cfg.openaiApiKey,
-    modelName: cfg.openaiModel,
+  const model = new ChatAnthropic({
+    anthropicApiUrl: cfg.anthropicBaseUrl,
+    apiKey: cfg.anthropicApiKey,
+    modelName: cfg.anthropicModel,
     temperature: 0.3,
+    // 代理拒绝默认 -1 的 top_k/top_p（上游 500），必须给正值
+    topK: 40,
+    topP: 0.9,
+    // 代理对非流式请求也返回 Content-Type: text/event-stream，但 body 是单个 JSON 对象。
+    // SDK 按 content-type 分流，误判为 SSE 后会把 JSON 文本当字符串返回，导致解构 content 失败。
+    // 这里覆写 fetch：把响应头改回 application/json，让 SDK 走 JSON 解析。
+    clientOptions: {
+      fetch: async (url, init) => {
+        const res = await globalThis.fetch(url, init);
+        const ct = res.headers.get("content-type") ?? "";
+        if (ct.includes("text/event-stream")) {
+          const body = await res.text();
+          const headers = new Headers();
+          res.headers.forEach((v, k) =>
+            headers.set(k, k.toLowerCase() === "content-type" ? "application/json" : v),
+          );
+          return new Response(body, {
+            status: res.status,
+            statusText: res.statusText,
+            headers,
+          });
+        }
+        return res;
+      },
+    },
   });
   const tools = [
     createExtractProfileTool(model),

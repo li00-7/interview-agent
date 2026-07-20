@@ -7,12 +7,12 @@ function required(name: string): string {
 }
 
 export function getConfig() {
-  // OpenAI 三件套必填：缺失时在启动期即抛错（符合设计文档的"明确启动失败"要求）。
+  // Anthropic 三件套必填：缺失时在启动期即抛错（符合设计文档的"明确启动失败"要求）。
   // port 保持可选，默认 3000。
   return {
-    openaiBaseUrl: required("OPENAI_BASE_URL"),
-    openaiApiKey: required("OPENAI_API_KEY"),
-    openaiModel: required("OPENAI_MODEL"),
+    anthropicBaseUrl: required("ANTHROPIC_BASE_URL"),
+    anthropicApiKey: required("ANTHROPIC_API_KEY"),
+    anthropicModel: required("ANTHROPIC_MODEL"),
     port: Number(process.env.PORT ?? 3000),
   };
 }

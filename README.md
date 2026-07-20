@@ -8,9 +8,9 @@
 # 1. 安装依赖
 pnpm install
 
-# 2. 配置 LLM（OpenAI 兼容协议：DeepSeek / 通义 / OpenAI 任一）
+# 2. 配置 LLM（Anthropic Messages 协议）
 cp server/.env.example server/.env
-# 编辑 server/.env 填入 OPENAI_BASE_URL / OPENAI_API_KEY / OPENAI_MODEL
+# 编辑 server/.env 填入 ANTHROPIC_BASE_URL / ANTHROPIC_API_KEY / ANTHROPIC_MODEL
 
 # 3. 启动后端（:3000）
 pnpm dev:server
