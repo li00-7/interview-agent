@@ -9,22 +9,29 @@ const profile: Profile = {
   level: 4,
 };
 const resume = "张三，5年经验，主导过基于LangChain的智能客服系统...";
+const jd = "AI 全栈工程师：负责 RAG 知识库与多 Agent 编排。";
+const keywords = "LangChain,RAG,Agent";
 
 describe("buildDeepDivePrompt", () => {
-  it("includes profile fields and resume", () => {
-    const p = buildDeepDivePrompt(profile, resume, 5);
-    expect(p).toContain("5"); // years
-    expect(p).toContain("LangChain");
-    expect(p).toContain("智能客服系统");
+  it("includes profile fields, resume, JD and keywords", () => {
+    const p = buildDeepDivePrompt(profile, resume, 5, jd, keywords);
+    expect(p).toContain("智能客服系统"); // project
     expect(p).toContain(resume);
+    expect(p).toContain(jd);
+    expect(p).toContain(keywords);
   });
 
   it("includes count and four types", () => {
-    const p = buildDeepDivePrompt(profile, resume, 5);
+    const p = buildDeepDivePrompt(profile, resume, 5, jd, keywords);
     expect(p).toContain("5");
     expect(p).toContain("项目深挖");
     expect(p).toContain("技能深挖");
     expect(p).toContain("场景设计");
     expect(p).toContain("追问引导");
+  });
+
+  it("emphasizes JD ∩ resume intersection", () => {
+    const p = buildDeepDivePrompt(profile, resume, 5, jd, keywords);
+    expect(p).toMatch(/岗位|JD|交叉点|交集/);
   });
 });

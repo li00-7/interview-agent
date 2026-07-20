@@ -125,6 +125,7 @@ export async function runMatch(
   deepDiveQuestions?: DeepDiveQuestion[];
 }> {
   const model = getModel();
+  const cfg = getConfig();
 
   // 步骤1：简历 → 画像（串行，后续两路都依赖）
   const profile = await extractProfile(model, resume);
@@ -139,10 +140,17 @@ export async function runMatch(
     return (selection as { questions: MatchOutput["questions"] }).questions;
   })();
 
-  // 深挖题（与选题并行）；count=0 时跳过 LLM 调用
+  // 深挖题（与选题并行，针对 JD ∩ 简历交叉点）；count=0 时跳过 LLM 调用
   const deepDiveTask =
     deepDiveCount > 0
-      ? generateDeepDiveQuestions(model, profile, resume, deepDiveCount)
+      ? generateDeepDiveQuestions(
+          model,
+          profile,
+          resume,
+          deepDiveCount,
+          cfg.jobJd,
+          cfg.jobKeywords,
+        )
       : Promise.resolve(undefined);
 
   const [questions, deepDiveQuestions] = await Promise.all([

@@ -154,6 +154,35 @@ body {
   color: #ffffff;
 }
 
+/* ---------- 简历输入框：凹槽质感 + 聚焦蓝光晕 ---------- */
+/* Semi TextArea 外层 wrapper */
+.resume-textarea {
+  border-radius: var(--apple-radius-lg) !important;
+  font-size: 17px !important;
+  background: #fafafc !important;
+  border: 1px solid var(--apple-hairline) !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.04),
+    inset 0 0 0 1px transparent !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease,
+    background-color 0.2s ease !important;
+}
+.resume-textarea:hover {
+  border-color: #c7c7cc !important;
+  background: #ffffff !important;
+}
+.resume-textarea:focus-within {
+  border-color: var(--apple-blue) !important;
+  background: #ffffff !important;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.03),
+    0 0 0 4px rgba(0, 102, 204, 0.12) !important;
+}
+/* 内层 textarea 透明背景，继承 wrapper 层次 */
+.resume-textarea textarea {
+  background: transparent !important;
+  font-size: 17px !important;
+  line-height: 1.6 !important;
+}
+
 /* ---------- 通用：按下微交互 ---------- */
 .semi-button:active,
 button:active {

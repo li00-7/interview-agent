@@ -37,10 +37,16 @@ export function App() {
 
       {/* hero：parchment 底 */}
       <section className="section section-parchment">
-        <div className="section-inner" style={{ textAlign: "center", maxWidth: 760 }}>
+        <div
+          className="section-inner"
+          style={{ textAlign: "center", maxWidth: 850 }}
+        >
           <h1 className="hero-display">为每位候选人，定制一份面试题</h1>
           <p className="lead" style={{ marginTop: 16 }}>
-            粘贴简历，AI 自动抽取画像，从内置题库精选匹配题目，并生成个性化深挖追问。
+            粘贴简历，AI自动抽取画像
+          </p>
+          <p className="lead" style={{ marginTop: 16 }}>
+            从内置题库精选匹配题目，并生成个性化深挖追问
           </p>
         </div>
       </section>
@@ -64,7 +70,11 @@ export function App() {
       {error && (
         <section className="section section-parchment">
           <div className="section-inner">
-            <Banner type="danger" description={`错误：${error}`} closeIcon={null} />
+            <Banner
+              type="danger"
+              description={`错误：${error}`}
+              closeIcon={null}
+            />
           </div>
         </section>
       )}
@@ -106,7 +116,10 @@ export function App() {
           )}
 
           {/* footer：parchment */}
-          <footer className="section section-parchment" style={{ padding: "48px 24px" }}>
+          <footer
+            className="section section-parchment"
+            style={{ padding: "48px 24px" }}
+          >
             <div className="section-inner">
               <p className="caption">面试 Agent · 基于候选人画像的智能选题</p>
             </div>

@@ -44,7 +44,7 @@ export function ResumeInput(props: Props) {
         placeholder="例如：张三，5 年 AI 全栈经验，熟练 Python/TypeScript，主导过基于 LangChain 的智能客服系统…"
         maxLength={5000}
         showCounter
-        style={{ borderRadius: 18, fontSize: 17 }}
+        className="resume-textarea"
       />
       {tooShort && (
         <Text type="danger" className="caption" style={{ display: "block", marginTop: 8 }}>
