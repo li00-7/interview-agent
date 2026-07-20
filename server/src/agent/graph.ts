@@ -34,12 +34,18 @@ function buildAgent() {
     apiKey: cfg.anthropicApiKey,
     modelName: cfg.anthropicModel,
     temperature: 0.3,
-    // 代理拒绝默认 -1 的 top_k/top_p（上游 500），必须给正值
+    // max_tokens 提到 8192：count=20 时 agent 最终 JSON（20 题含 reason）体积较大，
+    // SDK 默认 2048 会截断导致 JSON.parse 失败。
+    maxTokens: 8192,
+    // 代理拒绝 SDK 默认 -1 的 top_k/top_p（上游 500），必须给正值。
+    // topK 40 / topP 0.9 均为 Anthropic 自身默认值，非调参结果，对 temperature 0.3 的选题无质量影响。
     topK: 40,
     topP: 0.9,
     // 代理对非流式请求也返回 Content-Type: text/event-stream，但 body 是单个 JSON 对象。
     // SDK 按 content-type 分流，误判为 SSE 后会把 JSON 文本当字符串返回，导致解构 content 失败。
     // 这里覆写 fetch：把响应头改回 application/json，让 SDK 走 JSON 解析。
+    // SDK 0.65 无 responseType/forceJSONParse/parse 注入等 client 选项，fetch 是唯一拦截点。
+    // 注意：仅对非流式（agent.invoke）路径安全；若未来切到 stream 需重新评估。
     clientOptions: {
       fetch: async (url, init) => {
         const res = await globalThis.fetch(url, init);
