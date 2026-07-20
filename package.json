@@ -1,0 +1,12 @@
+{
+  "name": "interview-agent",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev:server": "pnpm --filter server dev",
+    "dev:web": "pnpm --filter web dev",
+    "test": "pnpm --filter server test",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "packageManager": "pnpm@11.5.1"
+}
