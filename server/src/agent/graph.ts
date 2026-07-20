@@ -4,10 +4,12 @@ import { extractProfile } from "../tools/extractProfile.js";
 import { queryBank } from "../tools/queryBank.js";
 import { getAllBank } from "../bank/loader.js";
 import { buildSelectionPrompt } from "./prompt.js";
+import { generateDeepDiveQuestions } from "./deepDive.js";
 import {
   SelectionSchema,
   type MatchOutput,
   type Profile,
+  type DeepDiveQuestion,
 } from "../tools/schema.js";
 import { z } from "zod";
 
@@ -116,20 +118,37 @@ function candidatesToText(candidates: ReturnType<typeof buildCandidatePool>): st
 export async function runMatch(
   resume: string,
   count: number,
-): Promise<MatchOutput> {
+  deepDiveCount: number = 0,
+): Promise<{
+  profile: Profile;
+  questions: MatchOutput["questions"];
+  deepDiveQuestions?: DeepDiveQuestion[];
+}> {
   const model = getModel();
 
-  // 步骤1：简历 → 画像（1 次 LLM）
+  // 步骤1：简历 → 画像（串行，后续两路都依赖）
   const profile = await extractProfile(model, resume);
 
-  // 步骤2：代码检索候选池（0 次 LLM）
-  const candidates = buildCandidatePool(profile);
+  // 步骤2+3：候选池 + 选题
+  const selectionTask = (async () => {
+    const candidates = buildCandidatePool(profile);
+    const structured = model.withStructuredOutput(SelectionOutputSchema);
+    const selection = await structured.invoke(
+      buildSelectionPrompt(profile, candidatesToText(candidates), count),
+    );
+    return (selection as { questions: MatchOutput["questions"] }).questions;
+  })();
 
-  // 步骤3：候选池 + 画像 → 选题 {id, reason}（1 次 LLM）
-  const structured = model.withStructuredOutput(SelectionOutputSchema);
-  const selection = await structured.invoke(
-    buildSelectionPrompt(profile, candidatesToText(candidates), count),
-  );
+  // 深挖题（与选题并行）；count=0 时跳过 LLM 调用
+  const deepDiveTask =
+    deepDiveCount > 0
+      ? generateDeepDiveQuestions(model, profile, resume, deepDiveCount)
+      : Promise.resolve(undefined);
 
-  return { profile, questions: (selection as { questions: MatchOutput["questions"] }).questions };
+  const [questions, deepDiveQuestions] = await Promise.all([
+    selectionTask,
+    deepDiveTask,
+  ]);
+
+  return { profile, questions, deepDiveQuestions };
 }

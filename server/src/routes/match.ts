@@ -9,11 +9,12 @@ export const matchRouter = Router();
 const BodySchema = z.object({
   resume: z.string(),
   count: z.number().int().optional(),
+  deepDiveCount: z.number().int().optional(),
 });
 
-function clampCount(n: number | undefined): number {
-  const c = n ?? 15;
-  return Math.min(20, Math.max(10, c));
+function clampCount(n: number | undefined, min: number, max: number, dflt: number): number {
+  const c = n ?? dflt;
+  return Math.min(max, Math.max(min, c));
 }
 
 matchRouter.post("/match", async (req, res) => {
@@ -25,12 +26,22 @@ matchRouter.post("/match", async (req, res) => {
   if (resume.trim().length < 50) {
     return res.status(400).json({ error: "简历过短，请至少输入 50 字" });
   }
-  const count = clampCount(parsed.data.count);
+  const count = clampCount(parsed.data.count, 10, 20, 15);
+  const deepDiveCount = clampCount(parsed.data.deepDiveCount, 0, 10, 0);
 
   try {
-    const raw = await runMatch(resume, count);
-    const guarded = guardResult(raw, count, getAllBank());
-    return res.json(guarded);
+    const raw = await runMatch(resume, count, deepDiveCount);
+    const guarded = guardResult(
+      { profile: raw.profile, questions: raw.questions },
+      count,
+      getAllBank(),
+    );
+    const result: Record<string, unknown> = {
+      profile: guarded.profile,
+      questions: guarded.questions,
+    };
+    if (raw.deepDiveQuestions) result.deepDiveQuestions = raw.deepDiveQuestions;
+    return res.json(result);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     if (/openai|api key|model|upstream|401|429/i.test(msg)) {
