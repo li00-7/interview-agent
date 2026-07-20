@@ -9,21 +9,23 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 let cached: Question[] | null = null;
 
 export function loadBank(): Question[] {
+  if (cached) return cached;
   const md = readFileSync(
     join(__dirname, "../../data/AI全栈题库.md"),
     "utf-8",
   );
-  cached = parseBank(md);
+  const parsed = parseBank(md);
+  if (parsed.length === 0) {
+    console.warn("[bank] parser returned 0 questions, bank is empty");
+  }
+  cached = parsed;
   return cached;
 }
 
 export function getAllBank(): Question[] {
-  if (!cached) {
-    return loadBank();
-  }
-  return cached;
+  return loadBank();
 }
 
 export function getBankById(id: number): Question | undefined {
-  return getAllBank().find((q) => q.id === id);
+  return loadBank().find((q) => q.id === id);
 }
