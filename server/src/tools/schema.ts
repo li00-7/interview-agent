@@ -43,3 +43,19 @@ export const MatchOutputSchema = z.object({
 });
 export type MatchOutput = z.infer<typeof MatchOutputSchema>;
 export type MatchQuestion = z.infer<typeof MatchQuestionSchema>;
+
+export const DeepDiveTypeSchema = z.enum([
+  "项目深挖",
+  "技能深挖",
+  "场景设计",
+  "追问引导",
+]);
+export type DeepDiveType = z.infer<typeof DeepDiveTypeSchema>;
+
+export const DeepDiveQuestionSchema = z.object({
+  question: z.string(),
+  type: DeepDiveTypeSchema,
+  focusPoint: z.string().describe("本题考察的核心能力点"),
+  referencePoints: z.array(z.string()).describe("参考回答要点（3-5 条）"),
+});
+export type DeepDiveQuestion = z.infer<typeof DeepDiveQuestionSchema>;
