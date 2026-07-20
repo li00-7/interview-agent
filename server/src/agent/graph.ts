@@ -1,10 +1,31 @@
 import { ChatOpenAI } from "@langchain/openai";
 import { createReactAgent } from "@langchain/langgraph/prebuilt";
+import type { MessageContentComplex } from "@langchain/core/messages";
 import { getConfig } from "../config.js";
 import { createExtractProfileTool } from "../tools/extractProfile.js";
 import { createQueryBankTool } from "../tools/queryBank.js";
 import { SYSTEM_PROMPT } from "./prompt.js";
 import { MatchOutputSchema, type MatchOutput } from "../tools/schema.js";
+
+/**
+ * 将 AIMessage.content 归一化为纯文本。
+ * - string：直接返回
+ * - MessageContentComplex[]：拼接所有 type==="text" 块的 .text（用换行连接）
+ * - 其它：兜底 JSON.stringify
+ */
+function messageContentToText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    return (content as MessageContentComplex[])
+      .filter(
+        (b): b is Extract<MessageContentComplex, { type: "text" }> =>
+          b.type === "text",
+      )
+      .map((b) => (b as { text?: string }).text ?? "")
+      .join("\n");
+  }
+  return JSON.stringify(content);
+}
 
 function buildAgent() {
   const cfg = getConfig();
@@ -46,11 +67,10 @@ export async function runMatch(
   });
 
   // 取最后一条 AIMessage 的文本内容解析 JSON
+  // AIMessage.content 可能是 string 或 BaseMessageContentBlock[]（多模态/工具返回）
   const messages = result.messages as Array<{ content: unknown }>;
   const last = messages[messages.length - 1];
-  const text = typeof last.content === "string"
-    ? last.content
-    : JSON.stringify(last.content);
+  const text = messageContentToText(last.content);
 
   const jsonStr = extractJson(text);
   const parsed = JSON.parse(jsonStr);
