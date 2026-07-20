@@ -10,22 +10,22 @@ const MOCK: Question[] = [
 
 describe("queryBank (logic)", () => {
   it("filters by category", () => {
-    const r = queryBank({ category: "基础概念" }, MOCK);
+    const r = queryBank({ category: "基础概念", maxDifficulty: null, minDifficulty: null, keywords: null }, MOCK);
     expect(r.map((q) => q.id)).toEqual([1, 3]);
   });
 
   it("filters by difficulty range", () => {
-    const r = queryBank({ minDifficulty: 3, maxDifficulty: 5 }, MOCK);
+    const r = queryBank({ category: null, minDifficulty: 3, maxDifficulty: 5, keywords: null }, MOCK);
     expect(r.map((q) => q.id).sort()).toEqual([2, 3]);
   });
 
   it("filters by keyword overlap", () => {
-    const r = queryBank({ keywords: ["向量库"] }, MOCK);
+    const r = queryBank({ category: null, maxDifficulty: null, minDifficulty: null, keywords: ["向量库"] }, MOCK);
     expect(r.map((q) => q.id)).toEqual([2]);
   });
 
   it("never returns answer field", () => {
-    const r = queryBank({}, MOCK);
+    const r = queryBank({ category: null, maxDifficulty: null, minDifficulty: null, keywords: null }, MOCK);
     for (const q of r) expect((q as Record<string, unknown>).answer).toBeUndefined();
   });
 });

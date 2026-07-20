@@ -12,10 +12,10 @@ export type Profile = z.infer<typeof ProfileSchema>;
 export const QueryBankInputSchema = z.object({
   category: z
     .enum(["基础概念", "记忆与检索", "框架与工程", "系统设计", "开放讨论"])
-    .optional(),
-  maxDifficulty: z.number().int().min(1).max(5).optional(),
-  minDifficulty: z.number().int().min(1).max(5).optional(),
-  keywords: z.array(z.string()).optional(),
+    .nullable(),
+  maxDifficulty: z.number().int().min(1).max(5).nullable(),
+  minDifficulty: z.number().int().min(1).max(5).nullable(),
+  keywords: z.array(z.string()).nullable(),
 });
 export type QueryBankInput = z.infer<typeof QueryBankInputSchema>;
 
