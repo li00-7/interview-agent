@@ -1,6 +1,5 @@
-import { tool } from "@langchain/core/tools";
 import { getAllBank } from "../bank/loader.js";
-import { QueryBankInputSchema, type QueryBankInput } from "./schema.js";
+import { type QueryBankInput } from "./schema.js";
 import type { Question } from "../bank/types.js";
 
 type QuestionNoAnswer = Omit<Question, "answer">;
@@ -20,19 +19,4 @@ export function queryBank(
     );
   }
   return result.map(({ answer: _answer, ...rest }) => rest);
-}
-
-export function createQueryBankTool() {
-  return tool(
-    async (input) => {
-      const r = queryBank(input);
-      return JSON.stringify(r);
-    },
-    {
-      name: "queryBank",
-      description:
-        "按 category/maxDifficulty/minDifficulty/keywords 从内存题库检索题目。返回题目数组（不含答案）。用于为候选人选题。",
-      schema: QueryBankInputSchema,
-    },
-  );
 }

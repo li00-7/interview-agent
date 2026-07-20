@@ -1,51 +1,42 @@
 import { ChatAnthropic } from "@langchain/anthropic";
-import { createReactAgent } from "@langchain/langgraph/prebuilt";
-import type { MessageContentComplex } from "@langchain/core/messages";
 import { getConfig } from "../config.js";
-import { createExtractProfileTool } from "../tools/extractProfile.js";
-import { createQueryBankTool } from "../tools/queryBank.js";
-import { SYSTEM_PROMPT } from "./prompt.js";
-import { MatchOutputSchema, type MatchOutput } from "../tools/schema.js";
+import { extractProfile } from "../tools/extractProfile.js";
+import { queryBank } from "../tools/queryBank.js";
+import { getAllBank } from "../bank/loader.js";
+import { buildSelectionPrompt } from "./prompt.js";
+import {
+  SelectionSchema,
+  type MatchOutput,
+  type Profile,
+} from "../tools/schema.js";
+import { z } from "zod";
 
-/**
- * 将 AIMessage.content 归一化为纯文本。
- * - string：直接返回
- * - MessageContentComplex[]：拼接所有 type==="text" 块的 .text（用换行连接）
- * - 其它：兜底 JSON.stringify
- */
-function messageContentToText(content: unknown): string {
-  if (typeof content === "string") return content;
-  if (Array.isArray(content)) {
-    return (content as MessageContentComplex[])
-      .filter(
-        (b): b is Extract<MessageContentComplex, { type: "text" }> =>
-          b.type === "text",
-      )
-      .map((b) => (b as { text?: string }).text ?? "")
-      .join("\n");
-  }
-  return JSON.stringify(content);
-}
+// 串行流程：3 步 = 1 次画像抽取 + 1 次代码检索 + 1 次选题（仅 2 次 LLM 调用，对比 ReAct 的 5 次）
+// - 省 token：最终只输出 {id, reason}，category/title/difficulty/keywords 由 guard 从 bank 补全
+// - 省往返：extractProfile/queryBank 不再经 LLM 决策调用，代码直连
 
-function buildAgent() {
+const SelectionOutputSchema = z.object({
+  questions: z.array(SelectionSchema),
+});
+
+function buildModel() {
   const cfg = getConfig();
-  const model = new ChatAnthropic({
+  return new ChatAnthropic({
     anthropicApiUrl: cfg.anthropicBaseUrl,
     apiKey: cfg.anthropicApiKey,
     modelName: cfg.anthropicModel,
     temperature: 0.3,
-    // max_tokens 提到 8192：count=20 时 agent 最终 JSON（20 题含 reason）体积较大，
-    // SDK 默认 2048 会截断导致 JSON.parse 失败。
+    // count=20 时选题 JSON 体积较大，默认 2048 会截断
     maxTokens: 8192,
     // 代理拒绝 SDK 默认 -1 的 top_k/top_p（上游 500），必须给正值。
-    // topK 40 / topP 0.9 均为 Anthropic 自身默认值，非调参结果，对 temperature 0.3 的选题无质量影响。
+    // topK 40 / topP 0.9 均为 Anthropic 自身默认值，非调参结果。
     topK: 40,
     topP: 0.9,
     // 代理对非流式请求也返回 Content-Type: text/event-stream，但 body 是单个 JSON 对象。
     // SDK 按 content-type 分流，误判为 SSE 后会把 JSON 文本当字符串返回，导致解构 content 失败。
     // 这里覆写 fetch：把响应头改回 application/json，让 SDK 走 JSON 解析。
     // SDK 0.65 无 responseType/forceJSONParse/parse 注入等 client 选项，fetch 是唯一拦截点。
-    // 注意：仅对非流式（agent.invoke）路径安全；若未来切到 stream 需重新评估。
+    // 仅对非流式（invoke）路径安全；若未来切到 stream 需重新评估。
     clientOptions: {
       fetch: async (url, init) => {
         const res = await globalThis.fetch(url, init);
@@ -54,7 +45,10 @@ function buildAgent() {
           const body = await res.text();
           const headers = new Headers();
           res.headers.forEach((v, k) =>
-            headers.set(k, k.toLowerCase() === "content-type" ? "application/json" : v),
+            headers.set(
+              k,
+              k.toLowerCase() === "content-type" ? "application/json" : v,
+            ),
           );
           return new Response(body, {
             status: res.status,
@@ -66,56 +60,76 @@ function buildAgent() {
       },
     },
   });
-  const tools = [
-    createExtractProfileTool(model),
-    createQueryBankTool(),
-  ];
-  return createReactAgent({
-    llm: model,
-    tools,
-    prompt: SYSTEM_PROMPT,
-  });
 }
 
-let agentPromise: ReturnType<typeof buildAgent> | null = null;
-function getAgent() {
-  if (!agentPromise) agentPromise = buildAgent();
-  return agentPromise;
+let modelPromise: ReturnType<typeof buildModel> | null = null;
+function getModel() {
+  if (!modelPromise) modelPromise = buildModel();
+  return modelPromise;
+}
+
+/**
+ * 按 profile 的 level 构造候选池：难度区间以 level 为中心，keywords 用 skills+projects 命中。
+ * 取并集（多次 queryBank 合并），保证候选足够覆盖 N 道选题。
+ */
+function buildCandidatePool(profile: Profile) {
+  const bank = getAllBank();
+  const level = profile.level;
+  // 难度区间：level±1，clamp 到 [1,5]
+  const minD = Math.max(1, level - 1);
+  const maxD = Math.min(5, level + 1);
+
+  // 1) 按难度区间取（覆盖金字塔主体）
+  const byRange = queryBank({ category: null, minDifficulty: minD, maxDifficulty: maxD, keywords: null }, bank);
+  // 2) 按 skills/projects keywords 命中（覆盖技能相关，可能含区间外）
+  const kws = [...profile.skills, ...profile.projects];
+  const byKw = queryBank({ category: null, minDifficulty: null, maxDifficulty: null, keywords: kws }, bank);
+
+  // 合并去重，保留 bank 原始顺序
+  const seen = new Set<number>();
+  const merged = [...byRange, ...byKw].filter((q) => {
+    if (seen.has(q.id)) return false;
+    seen.add(q.id);
+    return true;
+  });
+  // 候选不足时回退到全库（保证能选满 N）
+  if (merged.length < 20) {
+    for (const q of bank) {
+      if (!seen.has(q.id)) {
+        merged.push(q);
+        seen.add(q.id);
+      }
+    }
+  }
+  return merged;
+}
+
+function candidatesToText(candidates: ReturnType<typeof buildCandidatePool>): string {
+  return candidates
+    .map(
+      (q) =>
+        `id=${q.id} | [${q.category}] 难度${q.difficulty} | ${q.title} | keywords: ${q.keywords.join("/")}`,
+    )
+    .join("\n");
 }
 
 export async function runMatch(
   resume: string,
   count: number,
 ): Promise<MatchOutput> {
-  const agent = getAgent();
-  const result = await agent.invoke({
-    messages: [
-      {
-        role: "user",
-        content: `简历如下，请精选 ${count} 道题。\n\n${resume}`,
-      },
-    ],
-  });
+  const model = getModel();
 
-  // 取最后一条 AIMessage 的文本内容解析 JSON
-  // AIMessage.content 可能是 string 或 BaseMessageContentBlock[]（多模态/工具返回）
-  const messages = result.messages as Array<{ content: unknown }>;
-  const last = messages[messages.length - 1];
-  const text = messageContentToText(last.content);
+  // 步骤1：简历 → 画像（1 次 LLM）
+  const profile = await extractProfile(model, resume);
 
-  const jsonStr = extractJson(text);
-  const parsed = JSON.parse(jsonStr);
+  // 步骤2：代码检索候选池（0 次 LLM）
+  const candidates = buildCandidatePool(profile);
 
-  // 用 schema 校验 + 一次重试由 route 层处理；此处直接 zod parse
-  return MatchOutputSchema.parse(parsed);
-}
+  // 步骤3：候选池 + 画像 → 选题 {id, reason}（1 次 LLM）
+  const structured = model.withStructuredOutput(SelectionOutputSchema);
+  const selection = await structured.invoke(
+    buildSelectionPrompt(profile, candidatesToText(candidates), count),
+  );
 
-function extractJson(text: string): string {
-  // 兼容裸 JSON 或带 ```json 围栏
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
-  if (fenced) return fenced[1].trim();
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-  if (start !== -1 && end !== -1) return text.slice(start, end + 1);
-  return text;
+  return { profile, questions: (selection as { questions: MatchOutput["questions"] }).questions };
 }

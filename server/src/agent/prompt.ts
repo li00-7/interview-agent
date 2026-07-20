@@ -1,21 +1,28 @@
-export const SYSTEM_PROMPT = `你是一个资深技术面试官 Agent。给定候选人简历，从内置题库精选匹配题目。
+// 最终选题 prompt：候选池已由代码注入，LLM 只做「选 N 道 + 给理由」。
+export function buildSelectionPrompt(profile: {
+  years: number;
+  domain: string;
+  skills: string[];
+  projects: string[];
+  level: number;
+}, candidates: string, count: number): string {
+  return `你是资深技术面试官。候选人画像与候选题目池如下，请从中精选恰好 ${count} 道题。
 
-执行步骤（严格按序）：
-1. 调用 extractProfile，传入完整简历文本，得到候选人画像 {years, domain, skills, projects, level}。
-2. 调用 queryBank 检索候选题目：
-   - 难度区间：以 level 为中心，如 level=3 主取难度 2-4；level=5 可取 3-5。
-   - keywords 用画像 skills/projects 命中。
-   - 可多次调用 queryBank（不同分类/难度）扩大候选池。
-3. 从候选池精选恰好 N 道题（N 由用户指定）：
-   - 覆盖至少 2-3 个分类。
-   - 难度金字塔分布（中间档多，两端少）。
-   - 每题给出 reason：为什么对这位候选人合适（结合其画像）。
+【候选人画像】
+- 工作年限：${profile.years} 年
+- 领域：${profile.domain}
+- 技能：${profile.skills.join("、")}
+- 项目：${profile.projects.join("、")}
+- 能力档位：${profile.level}/5
 
-输出严格 JSON，不要附加其他文字：
-{
-  "profile": { "years": number, "domain": string, "skills": string[], "projects": string[], "level": 1|2|3|4|5 },
-  "questions": [
-    { "id": number, "category": string, "title": string, "difficulty": number, "keywords": string[], "reason": string }
-  ]
+【候选题目池（id + 题干 + 难度 + 分类 + keywords）】
+${candidates}
+
+【选题要求】
+1. 恰好选 ${count} 道，id 必须来自上面候选池。
+2. 覆盖至少 2-3 个分类。
+3. 难度金字塔分布：以档位 ${profile.level} 为中心，中间档多、两端少。
+4. 每题给 reason：结合候选人画像说明为什么选它（1-2 句）。
+
+只输出选中题目的 id 和 reason，不要输出题目其他字段、不要 answer、不要解释、不要编造池外的 id。`;
 }
-注意：questions 中不要包含 answer 字段，不要编造题库里不存在的 id。`;
