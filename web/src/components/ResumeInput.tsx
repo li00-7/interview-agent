@@ -3,11 +3,13 @@ interface Props {
   setResume: (v: string) => void;
   count: number;
   setCount: (v: number) => void;
+  deepDiveCount: number;
+  setDeepDiveCount: (v: number) => void;
   onSubmit: () => void;
   loading: boolean;
 }
 export function ResumeInput(props: Props) {
-  const { resume, setResume, count, setCount, onSubmit, loading } = props;
+  const { resume, setResume, count, setCount, deepDiveCount, setDeepDiveCount, onSubmit, loading } = props;
   const tooShort = resume.trim().length > 0 && resume.trim().length < 50;
   return (
     <div style={{ marginBottom: 24 }}>
@@ -28,6 +30,17 @@ export function ResumeInput(props: Props) {
           max={20}
           value={count}
           onChange={(e) => setCount(Number(e.target.value))}
+          style={{ marginLeft: 8, width: 200 }}
+        />
+      </div>
+      <div style={{ marginTop: 12 }}>
+        深挖问题数量：{deepDiveCount}
+        <input
+          type="range"
+          min={0}
+          max={10}
+          value={deepDiveCount}
+          onChange={(e) => setDeepDiveCount(Number(e.target.value))}
           style={{ marginLeft: 8, width: 200 }}
         />
       </div>

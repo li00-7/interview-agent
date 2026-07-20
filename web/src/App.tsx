@@ -2,12 +2,14 @@ import { useState } from "react";
 import { ResumeInput } from "./components/ResumeInput";
 import { ProfileCard } from "./components/ProfileCard";
 import { QuestionList } from "./components/QuestionList";
+import { DeepDiveList } from "./components/DeepDiveList";
 import { postMatch } from "./api";
 import type { MatchResult } from "./types";
 
 export function App() {
   const [resume, setResume] = useState("");
   const [count, setCount] = useState(15);
+  const [deepDiveCount, setDeepDiveCount] = useState(5);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<MatchResult | null>(null);
@@ -16,7 +18,7 @@ export function App() {
     setLoading(true);
     setError(null);
     try {
-      const r = await postMatch(resume, count);
+      const r = await postMatch(resume, count, deepDiveCount);
       setResult(r);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -33,6 +35,8 @@ export function App() {
         setResume={setResume}
         count={count}
         setCount={setCount}
+        deepDiveCount={deepDiveCount}
+        setDeepDiveCount={setDeepDiveCount}
         onSubmit={onSubmit}
         loading={loading}
       />
@@ -41,6 +45,9 @@ export function App() {
         <>
           <ProfileCard profile={result.profile} />
           <QuestionList questions={result.questions} />
+          {result.deepDiveQuestions && result.deepDiveQuestions.length > 0 && (
+            <DeepDiveList questions={result.deepDiveQuestions} />
+          )}
         </>
       )}
     </div>
